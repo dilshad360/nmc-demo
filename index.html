@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NMC Clinic Accounts — Multi-Branch Preview</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #0d9488;
+      --accent: #0d9488;
+      --accent-dark: #0f766e;
+      --accent-soft: #f0fdfa;
+      --income: #059669;
+      --income-soft: #ecfdf5;
+      --expense: #dc2626;
+      --expense-soft: #fef2f2;
+      --bank: #2563eb;
+      --bank-soft: #eff6ff;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-muted { color: var(--text-muted); }
+    .text-income { color: var(--income); }
+    .text-expense { color: var(--expense); }
+    .text-bank { color: var(--bank); }
+    .text-warn { color: var(--warn); }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+
+    /* Layout */
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 236px;
+      background: var(--sidebar);
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-title {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-demo {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(13, 148, 136, 0.25);
+      color: #5eead4;
+    }
+
+    .nav {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-btn.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+
+    .nav-bottom {
+      padding: 10px 10px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-note {
+      padding: 0 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-left p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    select, input, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    select:disabled, input:disabled, button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .content {
+      padding: 22px 24px 40px;
+      max-width: 1360px;
+      width: 100%;
+    }
+
+    /* Badges & Alerts */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--income-soft); color: var(--income); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-err { background: var(--expense-soft); color: var(--expense); }
+    .badge-bank { background: var(--bank-soft); color: var(--bank); }
+    .badge-muted { background: #f1f5f9; color: #475569; }
+
+    .banner {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+    .banner-info { background: var(--accent-soft); border-color: #99f6e4; color: #115e59; }
+    .banner-warn { background: var(--warn-soft); border-color: #fde68a; color: #92400e; }
+
+    /* Quick Guide */
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid #99f6e4;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .guide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .guide-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f766e;
+      margin: 0;
+    }
+    .guide-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .guide-step {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .guide-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .guide-step strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .guide-step span { display: block; font-size: 12px; color: var(--text-muted); }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-bank { background: var(--bank); border-color: var(--bank); color: #fff; }
+    .btn-bank:hover { background: #1d4ed8; }
+    .btn-danger { background: var(--expense); border-color: var(--expense); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); padding: 4px 8px; }
+    .btn-ghost:hover { background: #f1f5f9; color: var(--text); }
+
+    /* Grid & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      margin-top: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-entry {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .grid-2 .card, .grid-entry .card { margin-bottom: 0; }
+
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-muted);
+      flex-wrap: wrap;
+    }
+
+    .card-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .card-body { padding: 16px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-muted);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #f8fafc; }
+    tr.total-row td {
+      font-weight: 700;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 0;
+    }
+
+    /* Bars */
+    .bar-row { margin-bottom: 10px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; gap: 8px; }
+    .bar-track { height: 7px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+    /* Mini Monthly Column Chart */
+    .chart-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 10px 8px 4px; }
+    .chart-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .chart-bars {
+      height: 130px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 4px;
+    }
+    .chart-bar { width: 28px; border-radius: 5px 5px 0 0; transition: height 0.25s ease; }
+    .chart-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    .chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); align-items: center; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+
+    /* Tabs */
+    .tabs { display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 8px; gap: 3px; }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+    /* Sticky day summary */
+    .day-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .day-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; }
+    .day-stat-lbl { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+    .day-stat-val { font-size: 17px; font-weight: 700; margin-top: 3px; }
+
+    /* Accordion details */
+    details { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--surface); }
+    details:last-child { margin-bottom: 0; }
+    summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    details[open] summary { border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-entry, .guide-actions { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .nav { flex-direction: row; overflow-x: auto; }
+      .nav-bottom { display: none; }
+      .day-summary { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title"><span class="brand-dot"></span> NMC Clinic Accounts</div>
+        <div class="brand-sub"><span class="pill-demo">Sample Demo</span></div>
+      </div>
+      <nav class="nav" id="sidebarNav"></nav>
+      <div class="nav-bottom">
+        <button class="nav-btn" id="settingsNavBtn" onclick="setView('settings')">Settings</button>
+        <div class="sidebar-note">
+          <strong>NMC Chemmad</strong> uses your Sep–Nov 2026 Excel figures. Other branches show sample preview figures.
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">Overview</h1>
+          <p id="pageSubtitle">Monthly cash flow, balances, and branch comparison</p>
+        </div>
+        <div class="controls">
+          <label class="control-group">
+            <span>Branch</span>
+            <select id="branchSelect"></select>
+          </label>
+          <label class="control-group">
+            <span>Month</span>
+            <select id="monthSelect">
+              <option value="2026-09">September 2026</option>
+              <option value="2026-10">October 2026</option>
+              <option value="2026-11">November 2026</option>
+            </select>
+          </label>
+          <label class="control-group">
+            <span>View as</span>
+            <select id="roleSelect">
+              <option value="ADMIN">Owner / HQ (All Branches)</option>
+              <option value="MONITOR">Manager (View Only)</option>
+              <option value="ENTRY">Branch Staff (NMC Chemmad)</option>
+            </select>
+          </label>
+          <button class="btn btn-sm" type="button" onclick="resetDemo()">Reset Demo</button>
+        </div>
+      </header>
+
+      <main class="content" id="viewRoot"></main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NAV_ITEMS = [
+      { id: "dashboard", label: "Overview" },
+      { id: "entry", label: "Daily Entry" },
+      { id: "purchase", label: "Purchase Bills" },
+      { id: "daywise", label: "Day-Wise Report" },
+      { id: "search", label: "Search" }
+    ];
+
+    const MONTH_META = {
+      "2026-09": { name: "September", year: 2026, short: "Sep", defaultDate: "2026-09-02" },
+      "2026-10": { name: "October", year: 2026, short: "Oct", defaultDate: "2026-10-15" },
+      "2026-11": { name: "November", year: 2026, short: "Nov", defaultDate: "2026-11-19" }
+    };
+
+    function createInitialState() {
+      return {
+        view: "dashboard",
+        branchId: "nmc-chemmad",
+        month: "2026-09",
+        role: "ADMIN",
+        showGuide: true,
+        entryDate: "2026-09-02",
+        entryTab: "RECEIPT",
+        searchMode: "DATE",
+        searchDate: "2026-09-02",
+        searchLedger: "PHARMACY",
+        masterFilter: "",
+        nextId: 1000,
+
+        branches: [
+          {
+            id: "nmc-chemmad",
+            name: "NMC CHEMMAD",
+            isSample: false,
+            entryStaff: "ASHIK",
+            monitorStaff: "SUBAIBATH",
+            openingCash: 32060,
+            openingBank: 1147414,
+            months: {
+              "2026-09": {
+                receiptCashNet: 448256, receiptBank: 225373,
+                paymentCash: 469560, paymentBank: 12007,
+                inflows: {
+                  "PHARMACY": 362846, "LAB": 98520, "GENERAL OP": 59600,
+                  "SPECIALITY OP": 52500, "OTHER INCOME": 51162, "CASUALITY": 24920,
+                  "NOT PAID RECEIPT": 13030, "EXCESS": 11051
+                },
+                outflows: {
+                  "PURCHASE PARTY": 228384, "DOCTOR SALARY": 81760, "GENERAL EXPENSE": 72380,
+                  "STAFF SALARY": 69000, "PARTNER": 14428, "NOT PAID": 11552, "SHORT": 4063
+                },
+                subDetails: {
+                  "DOCTOR SALARY": [
+                    { name: "DR ASHRAF ALI (Pulmo)", group: "SPECIALITY DOCTOR", amount: 35400 },
+                    { name: "DR ASHIK", group: "GENERAL DOCTOR", amount: 9760 },
+                    { name: "DR KABEER", group: "GENERAL DOCTOR", amount: 9350 },
+                    { name: "DR HUSSAIN", group: "SPECIALITY DOCTOR", amount: 9200 },
+                    { name: "DR REMYA", group: "SPECIALITY DOCTOR", amount: 6650 },
+                    { name: "DR UWAIS", group: "GENERAL DOCTOR", amount: 4200 },
+                    { name: "DR SUHAIL", group: "SPECIALITY DOCTOR", amount: 3500 },
+                    { name: "DR RMO", group: "GENERAL DOCTOR", amount: 2800 },
+                    { name: "DR HABEEB", group: "GENERAL DOCTOR", amount: 900 }
+                  ],
+                  "STAFF SALARY": [
+                    { name: "ASHIK (Pharmacy)", group: "PHARMACY STAFF", amount: 15000 },
+                    { name: "SUHAILA (Lab)", group: "LAB STAFF", amount: 13000 },
+                    { name: "SHERI (Lab)", group: "LAB STAFF", amount: 9000 },
+                    { name: "HANNA (Lab)", group: "LAB STAFF", amount: 7500 },
+                    { name: "HAJARA (House Keeping)", group: "HOUSE KEEPING STAFF", amount: 7500 },
+                    { name: "RIFA BUSTHANA (Pharmacy)", group: "PHARMACY STAFF", amount: 6000 },
+                    { name: "SHAHANA (Pharmacy)", group: "PHARMACY STAFF", amount: 6000 },
+                    { name: "ZULFATH (Lab)", group: "LAB STAFF", amount: 5000 }
+                  ],
+                  "GENERAL EXPENSE": [
+                    { name: "BUILDING RENT", group: "FIXED EXPENSE", amount: 26000 },
+                    { name: "ELECTRICITY BILL", group: "FIXED EXPENSE", amount: 12007 },
+                    { name: "HOUSE CALL EXPENSE", group: "CURRENT EXPENSE", amount: 6690 },
+                    { name: "DISCOUNT PHARMACY", group: "CURRENT EXPENSE", amount: 4578 },
+                    { name: "DISCOUNT LAB", group: "CURRENT EXPENSE", amount: 2710 },
+                    { name: "SALES RETURN", group: "CURRENT EXPENSE", amount: 2649 },
+                    { name: "IMAGE", group: "FIXED EXPENSE", amount: 2258 },
+                    { name: "STATIONERY", group: "CURRENT EXPENSE", amount: 2170 },
+                    { name: "OTHER CURRENT EXPENSES", group: "CURRENT EXPENSE", amount: 13318 }
+                  ]
+                }
+              },
+              "2026-10": {
+                receiptCashNet: 386194, receiptBank: 156137,
+                paymentCash: 386504, paymentBank: 98820,
+                inflows: {
+                  "PHARMACY": 298400, "LAB": 74200, "SPECIALITY OP": 51000,
+                  "GENERAL OP": 48900, "OTHER INCOME": 36200, "CASUALITY": 16800,
+                  "EXCESS": 8931, "NOT PAID RECEIPT": 7900
+                },
+                outflows: {
+                  "PURCHASE PARTY": 183761, "DOCTOR SALARY": 98200, "STAFF SALARY": 91400,
+                  "GENERAL EXPENSE": 83600, "NOT PAID": 14100, "PARTNER": 9163, "SHORT": 5100
+                }
+              },
+              "2026-11": {
+                receiptCashNet: 392337, receiptBank: 156112,
+                paymentCash: 374102, paymentBank: 0,
+                inflows: {
+                  "PHARMACY": 316668, "LAB": 66805, "SPECIALITY OP": 57900,
+                  "GENERAL OP": 47500, "OTHER INCOME": 36300, "CASUALITY": 11040,
+                  "EXCESS": 6961, "NOT PAID RECEIPT": 5275
+                },
+                outflows: {
+                  "PURCHASE PARTY": 155418, "DOCTOR SALARY": 91590, "STAFF SALARY": 89400,
+                  "GENERAL EXPENSE": 37042, "NOT PAID": 1867, "PARTNER": -5908, "SHORT": 4693
+                }
+              }
+            }
+          },
+          {
+            id: "tmc-kodinhi",
+            name: "TMC KODINHI",
+            isSample: true,
+            entryStaff: "SUBAIBATH",
+            monitorStaff: "SUBAIBATH",
+            openingCash: 18500,
+            openingBank: 420000,
+            months: {
+              "2026-09": {
+                receiptCashNet: 294000, receiptBank: 141500,
+                paymentCash: 256000, paymentBank: 38000,
+                inflows: { "PHARMACY": 221000, "LAB": 78500, "GENERAL OP": 62000, "SPECIALITY OP": 41000, "CASUALITY": 18000, "OTHER INCOME": 15000 },
+                outflows: { "PURCHASE PARTY": 148000, "DOCTOR SALARY": 64000, "STAFF SALARY": 49000, "GENERAL EXPENSE": 33000 }
+              },
+              "2026-10": {
+                receiptCashNet: 312000, receiptBank: 158000,
+                paymentCash: 268000, paymentBank: 41000,
+                inflows: { "PHARMACY": 240000, "LAB": 84000, "GENERAL OP": 66000, "SPECIALITY OP": 44000, "CASUALITY": 21000, "OTHER INCOME": 15000 },
+                outflows: { "PURCHASE PARTY": 155000, "DOCTOR SALARY": 69000, "STAFF SALARY": 50000, "GENERAL EXPENSE": 35000 }
+              },
+              "2026-11": {
+                receiptCashNet: 288000, receiptBank: 132000,
+                paymentCash: 245000, paymentBank: 22000,
+                inflows: { "PHARMACY": 215000, "LAB": 72000, "GENERAL OP": 59000, "SPECIALITY OP": 38000, "CASUALITY": 19000, "OTHER INCOME": 17000 },
+                outflows: { "PURCHASE PARTY": 134000, "DOCTOR SALARY": 58000, "STAFF SALARY": 46000, "GENERAL EXPENSE": 29000 }
+              }
+            }
+          },
+          {
+            id: "raivo-chaliyam",
+            name: "RAIVO CHALIYAM",
+            isSample: true,
+            entryStaff: "FAHIMA",
+            monitorStaff: "INDIVIDUAL",
+            openingCash: 12000,
+            openingBank: 285000,
+            months: {
+              "2026-09": {
+                receiptCashNet: 185000, receiptBank: 94000,
+                paymentCash: 171000, paymentBank: 19500,
+                inflows: { "PHARMACY": 148000, "LAB": 46000, "GENERAL OP": 42000, "SPECIALITY OP": 25000, "CASUALITY": 11000, "OTHER INCOME": 7000 },
+                outflows: { "PURCHASE PARTY": 92000, "DOCTOR SALARY": 41500, "STAFF SALARY": 34000, "GENERAL EXPENSE": 23000 }
+              },
+              "2026-10": {
+                receiptCashNet: 198000, receiptBank: 102000,
+                paymentCash: 179000, paymentBank: 24000,
+                inflows: { "PHARMACY": 160000, "LAB": 52000, "GENERAL OP": 44000, "SPECIALITY OP": 27000, "CASUALITY": 10000, "OTHER INCOME": 7000 },
+                outflows: { "PURCHASE PARTY": 99000, "DOCTOR SALARY": 44000, "STAFF SALARY": 36000, "GENERAL EXPENSE": 24000 }
+              },
+              "2026-11": {
+                receiptCashNet: 191000, receiptBank: 98000,
+                paymentCash: 168000, paymentBank: 18000,
+                inflows: { "PHARMACY": 154000, "LAB": 49000, "GENERAL OP": 41000, "SPECIALITY OP": 26000, "CASUALITY": 12000, "OTHER INCOME": 7000 },
+                outflows: { "PURCHASE PARTY": 88000, "DOCTOR SALARY": 42000, "STAFF SALARY": 35000, "GENERAL EXPENSE": 21000 }
+              }
+            }
+          },
+          {
+            id: "cmc-kunnatheri",
+            name: "CMC KUNNATHERI",
+            isSample: true,
+            entryStaff: "ASNA",
+            monitorStaff: "ASNA",
+            openingCash: 22400,
+            openingBank: 510000,
+            months: {
+              "2026-09": {
+                receiptCashNet: 242000, receiptBank: 118000,
+                paymentCash: 214000, paymentBank: 28000,
+                inflows: { "PHARMACY": 195000, "LAB": 61000, "GENERAL OP": 51000, "SPECIALITY OP": 31000, "CASUALITY": 14000, "OTHER INCOME": 8000 },
+                outflows: { "PURCHASE PARTY": 121000, "DOCTOR SALARY": 52000, "STAFF SALARY": 41000, "GENERAL EXPENSE": 28000 }
+              },
+              "2026-10": {
+                receiptCashNet: 258000, receiptBank: 124000,
+                paymentCash: 225000, paymentBank: 31000,
+                inflows: { "PHARMACY": 208000, "LAB": 64000, "GENERAL OP": 54000, "SPECIALITY OP": 34000, "CASUALITY": 13000, "OTHER INCOME": 9000 },
+                outflows: { "PURCHASE PARTY": 128000, "DOCTOR SALARY": 56000, "STAFF SALARY": 42000, "GENERAL EXPENSE": 30000 }
+              },
+              "2026-11": {
+                receiptCashNet: 249000, receiptBank: 116000,
+                paymentCash: 219000, paymentBank: 21000,
+                inflows: { "PHARMACY": 199000, "LAB": 58000, "GENERAL OP": 52000, "SPECIALITY OP": 33000, "CASUALITY": 14000, "OTHER INCOME": 9000 },
+                outflows: { "PURCHASE PARTY": 118000, "DOCTOR SALARY": 53000, "STAFF SALARY": 41000, "GENERAL EXPENSE": 28000 }
+              }
+            }
+          }
+        ],
+
+        ledgers: [
+          { particular: "DR ASHIK CF", ledger: "GENERAL OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "DR KABEER CF", ledger: "GENERAL OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "RMO CF", ledger: "GENERAL OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "PULMO CF", ledger: "SPECIALITY OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "ORTHO CF", ledger: "SPECIALITY OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "DR HUSSAIN CF", ledger: "SPECIALITY OP", group: "INCOME", category: "RECEIPT" },
+          { particular: "PHARMACY", ledger: "PHARMACY", group: "INCOME", category: "RECEIPT" },
+          { particular: "LAB", ledger: "LAB", group: "INCOME", category: "RECEIPT" },
+          { particular: "CASUALITY", ledger: "CASUALITY", group: "INCOME", category: "RECEIPT" },
+          { particular: "EXCESS", ledger: "EXCESS", group: "INCOME", category: "RECEIPT" },
+          { particular: "NOT PAID RECEIPT", ledger: "NOT PAID RECEIPT", group: "OTHER RECEIPT", category: "RECEIPT" },
+          { particular: "OTHER INCOME", ledger: "OTHER INCOME", group: "INCOME", category: "RECEIPT" },
+          { particular: "UPI / BANK RECEIVED", ledger: "BANK SETTLEMENT", group: "BANK", category: "RECEIPT" },
+          { particular: "DR KABEER", ledger: "GENERAL DOCTOR", group: "DOCTOR SALARY", category: "PAYMENT" },
+          { particular: "DR ASHIK", ledger: "GENERAL DOCTOR", group: "DOCTOR SALARY", category: "PAYMENT" },
+          { particular: "DR ASHRAF ALI", ledger: "SPECIALITY DOCTOR", group: "DOCTOR SALARY", category: "PAYMENT" },
+          { particular: "SUHAILA", ledger: "LAB STAFF", group: "STAFF SALARY", category: "PAYMENT" },
+          { particular: "ASHIK STAFF", ledger: "PHARMACY STAFF", group: "STAFF SALARY", category: "PAYMENT" },
+          { particular: "BUILDING RENT", ledger: "FIXED EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "ELECTRICITY BILL", ledger: "FIXED EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "FOOD EXPENSE", ledger: "CURRENT EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "MEDICINE COVER", ledger: "CURRENT EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "DISCOUNT PHARMACY", ledger: "CURRENT EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "DISCOUNT LAB", ledger: "CURRENT EXPENSE", group: "GENERAL EXPENSE", category: "PAYMENT" },
+          { particular: "DR RAYEES PARTNER", ledger: "PARTNER", group: "PARTNER", category: "PAYMENT" },
+          { particular: "SHORT", ledger: "SHORT", group: "SHORT", category: "PAYMENT" },
+          { particular: "MANOJ PHARMA", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "RASAL PHARMA", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "KEY SONS", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "IBNSINA", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "KCD", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "MAS ENTERPRISES", ledger: "PHARMACY", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "DIAGNOCARE", ledger: "LAB", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "BIOLINE", ledger: "LAB", group: "PURCHASE PARTY", category: "PAYMENT" },
+          { particular: "ASPIRE", ledger: "LAB", group: "PURCHASE PARTY", category: "PAYMENT" }
+        ],
+
+        suppliers: [
+          { branchId: "nmc-chemmad", name: "DIAGNOCARE", dept: "LAB", ob: 1662, baseBills: 11943, basePaid: 9500 },
+          { branchId: "nmc-chemmad", name: "BIOLINE", dept: "LAB", ob: 770, baseBills: 3770, basePaid: 6700 },
+          { branchId: "nmc-chemmad", name: "BLUE DART DIAGNOSTICS", dept: "LAB", ob: 8820, baseBills: 0, basePaid: 7920 },
+          { branchId: "nmc-chemmad", name: "ASPIRE", dept: "LAB", ob: 2120, baseBills: 0, basePaid: 3000 },
+          { branchId: "nmc-chemmad", name: "ANNA PAPPER", dept: "LAB", ob: 0, baseBills: 0, basePaid: 5320 },
+          { branchId: "nmc-chemmad", name: "MANOJ PHARMA", dept: "PHARMACY", ob: 110819, baseBills: 55791, basePaid: 58215 },
+          { branchId: "nmc-chemmad", name: "KEY SONS", dept: "PHARMACY", ob: 14276, baseBills: 19162, basePaid: 18596 },
+          { branchId: "nmc-chemmad", name: "RASAL PHARMA", dept: "PHARMACY", ob: 0, baseBills: 49257, basePaid: 48777 },
+          { branchId: "nmc-chemmad", name: "KIMS MEDICAL AGENCIES", dept: "PHARMACY", ob: 8209, baseBills: 8792, basePaid: 8209 },
+          { branchId: "nmc-chemmad", name: "KCD", dept: "PHARMACY", ob: 18101, baseBills: 6851, basePaid: 21028 },
+          { branchId: "nmc-chemmad", name: "MAS ENTERPRISES", dept: "PHARMACY", ob: 4522, baseBills: 5939, basePaid: 6975 },
+          { branchId: "nmc-chemmad", name: "IBNSINA", dept: "PHARMACY", ob: 3643, baseBills: 5308, basePaid: 6643 },
+          { branchId: "nmc-chemmad", name: "AYRA MEDICALS", dept: "PHARMACY", ob: 6510, baseBills: 0, basePaid: 0 },
+          { branchId: "nmc-chemmad", name: "RADHA ENTERPRISES", dept: "PHARMACY", ob: 5108, baseBills: 6680, basePaid: 5108 }
+        ],
+
+        transactions: [
+          { id: 1, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "DR ASHIK CF", amount: 2000, mode: "CASH", remark: "", isAdded: false },
+          { id: 2, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "DR KABEER CF", amount: 300, mode: "CASH", remark: "", isAdded: false },
+          { id: 3, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "RMO CF", amount: 1100, mode: "CASH", remark: "", isAdded: false },
+          { id: 4, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "CASUALITY", amount: 870, mode: "CASH", remark: "", isAdded: false },
+          { id: 5, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "PHARMACY", amount: 9740, mode: "CASH", remark: "", isAdded: false },
+          { id: 6, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "LAB", amount: 10470, mode: "CASH", remark: "", isAdded: false },
+          { id: 7, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "EXCESS", amount: 688, mode: "CASH", remark: "", isAdded: false },
+          { id: 8, branchId: "nmc-chemmad", date: "2026-09-02", type: "RECEIPT", particular: "UPI / BANK RECEIVED", amount: 8133, mode: "BANK", remark: "End-of-day UPI total", isAdded: false },
+          { id: 9, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "FOOD EXPENSE", cash: 130, bank: 0, remark: "", isAdded: false },
+          { id: 10, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "MEDICINE COVER", cash: 580, bank: 0, remark: "", isAdded: false },
+          { id: 11, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "DR KABEER", cash: 700, bank: 0, remark: "", isAdded: false },
+          { id: 12, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "MAS ENTERPRISES", cash: 2445, bank: 0, remark: "", isAdded: false },
+          { id: 13, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "DR RAYEES PARTNER", cash: 2730, bank: 0, remark: "Partner payout", isAdded: false },
+          { id: 14, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "DIAGNOCARE", cash: 1500, bank: 0, remark: "", isAdded: false },
+          { id: 15, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "ASPIRE", cash: 2000, bank: 0, remark: "", isAdded: false },
+          { id: 16, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "ELECTRICITY BILL", cash: 0, bank: 12007, remark: "Online bill payment", isAdded: false },
+          { id: 17, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "DISCOUNT LAB", cash: 250, bank: 0, remark: "", isAdded: false },
+          { id: 18, branchId: "nmc-chemmad", date: "2026-09-02", type: "PAYMENT", particular: "DISCOUNT PHARMACY", cash: 80, bank: 0, remark: "", isAdded: false }
+        ],
+
+        purchaseBills: [
+          { id: 1, branchId: "nmc-chemmad", date: "2026-09-02", invoiceNo: "R-003080", supplier: "DIAGNOCARE", dept: "LAB", amount: 3385, remark: "", isAdded: false },
+          { id: 2, branchId: "nmc-chemmad", date: "2026-09-03", invoiceNo: "BL-8821", supplier: "BIOLINE", dept: "LAB", amount: 3770, remark: "", isAdded: false },
+          { id: 3, branchId: "nmc-chemmad", date: "2026-09-08", invoiceNo: "A009658", supplier: "RASAL PHARMA", dept: "PHARMACY", amount: 992, remark: "", isAdded: false },
+          { id: 4, branchId: "nmc-chemmad", date: "2026-09-16", invoiceNo: "R-003311", supplier: "DIAGNOCARE", dept: "LAB", amount: 3725, remark: "", isAdded: false },
+          { id: 5, branchId: "nmc-chemmad", date: "2026-09-25", invoiceNo: "R-003509", supplier: "DIAGNOCARE", dept: "LAB", amount: 2628, remark: "", isAdded: false }
+        ],
+
+        dailyBaseline: {
+          "nmc-chemmad": {
+            "2026-09": [
+              { date: "2026-09-01", grossCash: 25425, bankIn: 9733, payCash: 44150, payBank: 0 },
+              { date: "2026-09-02", grossCash: 25168, bankIn: 8133, payCash: 10695, payBank: 12007 },
+              { date: "2026-09-03", grossCash: 44458, bankIn: 12148, payCash: 27210, payBank: 0 },
+              { date: "2026-09-04", grossCash: 20990, bankIn: 9061, payCash: 22149, payBank: 0 },
+              { date: "2026-09-05", grossCash: 24710, bankIn: 7169, payCash: 14025, payBank: 0 },
+              { date: "2026-09-06", grossCash: 39295, bankIn: 11200, payCash: 15241, payBank: 0 },
+              { date: "2026-09-07", grossCash: 30941, bankIn: 8450, payCash: 23355, payBank: 0 },
+              { date: "2026-09-08", grossCash: 14298, bankIn: 4820, payCash: 10958, payBank: 0 },
+              { date: "2026-09-09", grossCash: 17055, bankIn: 6150, payCash: 15459, payBank: 0 },
+              { date: "2026-09-10", grossCash: 28125, bankIn: 9120, payCash: 11432, payBank: 0 }
+            ]
+          }
+        }
+      };
+    }
+
+    let state = createInitialState();
+
+    // Helpers
+    const fmt = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+    const fmtDec = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getLedgerInfo(particular) {
+      return state.ledgers.find((l) => l.particular.toUpperCase() === String(particular || "").toUpperCase())
+        || { particular, ledger: "OTHER", group: "OTHER", category: "PAYMENT" };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function resetDemo() {
+      state = createInitialState();
+      render();
+      showToast("Demo reset to original figures.");
+    }
+
+    function guideAction(step) {
+      if (step === "branches") {
+        state.role = "ADMIN";
+        state.branchId = "ALL";
+        state.month = "2026-09";
+        state.view = "dashboard";
+      } else if (step === "entry") {
+        state.role = "ADMIN";
+        state.branchId = "nmc-chemmad";
+        state.month = "2026-09";
+        state.entryDate = "2026-09-02";
+        state.entryTab = "RECEIPT";
+        state.view = "entry";
+      } else if (step === "suppliers") {
+        state.branchId = "nmc-chemmad";
+        state.view = "purchase";
+      }
+      render();
+      if (step === "suppliers") {
+        setTimeout(() => {
+          const el = document.getElementById("supplierBalancesCard");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
+    }
+
+    function canEdit() {
+      return state.role === "ADMIN" || state.role === "ENTRY";
+    }
+
+    function getSelectedBranches() {
+      if (state.role === "ENTRY") {
+        return state.branches.filter((b) => b.id === "nmc-chemmad");
+      }
+      if (state.branchId === "ALL") return state.branches;
+      return state.branches.filter((b) => b.id === state.branchId);
+    }
+
+    function computeSingleMonthRaw(branch, monthKey) {
+      const base = branch.months[monthKey] || {
+        receiptCashNet: 0, receiptBank: 0, paymentCash: 0, paymentBank: 0, inflows: {}, outflows: {}
+      };
+      let receiptCashNet = base.receiptCashNet;
+      let receiptBank = base.receiptBank;
+      let paymentCash = base.paymentCash;
+      let paymentBank = base.paymentBank;
+      const inflows = { ...(base.inflows || {}) };
+      const outflows = { ...(base.outflows || {}) };
+
+      for (const tx of state.transactions) {
+        if (!tx.isAdded || tx.branchId !== branch.id || !tx.date.startsWith(monthKey)) continue;
+        const info = getLedgerInfo(tx.particular);
+        if (tx.type === "RECEIPT") {
+          if (tx.mode === "BANK") {
+            receiptCashNet -= tx.amount;
+            receiptBank += tx.amount;
+          } else {
+            receiptCashNet += tx.amount;
+            inflows[info.ledger] = (inflows[info.ledger] || 0) + tx.amount;
+          }
+        } else {
+          paymentCash += tx.cash || 0;
+          paymentBank += tx.bank || 0;
+          const total = (tx.cash || 0) + (tx.bank || 0);
+          outflows[info.group] = (outflows[info.group] || 0) + total;
+        }
+      }
+      return { receiptCashNet, receiptBank, paymentCash, paymentBank, inflows, outflows };
+    }
+
+    function computeBranchMonthStats(branch, monthKey) {
+      const base = branch.months[monthKey] || {};
+      const keys = Object.keys(MONTH_META).sort();
+      let openCash = branch.openingCash;
+      let openBank = branch.openingBank;
+      for (const k of keys) {
+        if (k === monthKey) break;
+        const prev = computeSingleMonthRaw(branch, k);
+        openCash += prev.receiptCashNet - prev.paymentCash;
+        openBank += prev.receiptBank - prev.paymentBank;
+      }
+      const cur = computeSingleMonthRaw(branch, monthKey);
+      const totalReceipt = cur.receiptCashNet + cur.receiptBank;
+      const totalPayment = cur.paymentCash + cur.paymentBank;
+      const net = totalReceipt - totalPayment;
+      const closeCash = openCash + cur.receiptCashNet - cur.paymentCash;
+      const closeBank = openBank + cur.receiptBank - cur.paymentBank;
+      return {
+        openCash, openBank, openTotal: openCash + openBank,
+        receiptCashNet: cur.receiptCashNet, receiptBank: cur.receiptBank, totalReceipt,
+        paymentCash: cur.paymentCash, paymentBank: cur.paymentBank, totalPayment,
+        net, closeCash, closeBank, closeTotal: closeCash + closeBank,
+        inflows: cur.inflows, outflows: cur.outflows,
+        subDetails: base.subDetails || null,
+        reconciled: Math.round(totalReceipt) === Math.round(Object.values(cur.inflows).reduce((a, b) => a + b, 0))
+          && Math.round(totalPayment) === Math.round(Object.values(cur.outflows).reduce((a, b) => a + b, 0))
+      };
+    }
+
+    function computeConsolidated(monthKey) {
+      const targets = getSelectedBranches();
+      const acc = {
+        openCash: 0, openBank: 0, openTotal: 0,
+        receiptCashNet: 0, receiptBank: 0, totalReceipt: 0,
+        paymentCash: 0, paymentBank: 0, totalPayment: 0,
+        net: 0, closeCash: 0, closeBank: 0, closeTotal: 0,
+        inflows: {}, outflows: {}, subDetails: null, reconciled: true,
+        rows: []
+      };
+      for (const b of targets) {
+        const s = computeBranchMonthStats(b, monthKey);
+        acc.rows.push({ branch: b, stats: s });
+        acc.openCash += s.openCash;
+        acc.openBank += s.openBank;
+        acc.openTotal += s.openTotal;
+        acc.receiptCashNet += s.receiptCashNet;
+        acc.receiptBank += s.receiptBank;
+        acc.totalReceipt += s.totalReceipt;
+        acc.paymentCash += s.paymentCash;
+        acc.paymentBank += s.paymentBank;
+        acc.totalPayment += s.totalPayment;
+        acc.net += s.net;
+        acc.closeCash += s.closeCash;
+        acc.closeBank += s.closeBank;
+        acc.closeTotal += s.closeTotal;
+        if (!s.reconciled) acc.reconciled = false;
+        for (const [k, v] of Object.entries(s.inflows)) acc.inflows[k] = (acc.inflows[k] || 0) + v;
+        for (const [k, v] of Object.entries(s.outflows)) acc.outflows[k] = (acc.outflows[k] || 0) + v;
+        if (targets.length === 1) acc.subDetails = s.subDetails;
+      }
+      return acc;
+    }
+
+    function getSuppliersWithLiveBalances(branchId) {
+      const targetId = branchId === "ALL" ? "nmc-chemmad" : branchId;
+      return state.suppliers
+        .filter((s) => s.branchId === targetId)
+        .map((s) => {
+          const addedBills = state.purchaseBills
+            .filter((b) => b.isAdded && b.branchId === s.branchId && b.supplier === s.name)
+            .reduce((sum, b) => sum + b.amount, 0);
+          const addedPaid = state.transactions
+            .filter((tx) => tx.isAdded && tx.type === "PAYMENT" && tx.branchId === s.branchId && tx.particular === s.name)
+            .reduce((sum, tx) => sum + (tx.cash || 0) + (tx.bank || 0), 0);
+          const bills = s.baseBills + addedBills;
+          const paid = s.basePaid + addedPaid;
+          const closing = s.ob + bills - paid;
+          return { ...s, bills, paid, closing };
+        });
+    }
+
+    function setView(v) {
+      state.view = v;
+      render();
+    }
+
+    function renderChrome() {
+      document.getElementById("sidebarNav").innerHTML = NAV_ITEMS.map((it) => `
+        <button class="nav-btn ${state.view === it.id ? "active" : ""}" onclick="setView('${it.id}')">
+          ${esc(it.label)}
+        </button>
+      `).join("");
+
+      const settingsBtn = document.getElementById("settingsNavBtn");
+      settingsBtn.classList.toggle("active", state.view === "settings");
+
+      const bSel = document.getElementById("branchSelect");
+      const options = [];
+      if (state.role !== "ENTRY") {
+        options.push(`<option value="ALL">All Branches (${state.branches.length})</option>`);
+      }
+      for (const b of state.branches) {
+        if (state.role === "ENTRY" && b.id !== "nmc-chemmad") continue;
+        options.push(`<option value="${b.id}">${esc(b.name)}${b.isSample ? " (Sample)" : ""}</option>`);
+      }
+      bSel.innerHTML = options.join("");
+      if (state.role === "ENTRY") state.branchId = "nmc-chemmad";
+      bSel.value = state.branchId;
+      bSel.disabled = state.role === "ENTRY";
+
+      document.getElementById("monthSelect").value = state.month;
+      document.getElementById("roleSelect").value = state.role;
+
+      const meta = {
+        dashboard: ["Overview", state.branchId === "ALL" ? "Combined monthly performance across all branches" : "Monthly cash flow, balances, and expense summary"],
+        entry: ["Daily Entry", "Record cash collections, payments, and end-of-day UPI / Bank received"],
+        purchase: ["Purchase Bills", "Log Pharmacy and Lab invoices and track supplier balances due"],
+        daywise: ["Day-Wise Report", "Daily income, expenses, and running Cash & Bank balances"],
+        search: ["Search", "Quickly look up any transaction by date or category"],
+        settings: ["Settings", "Manage account categories and reset sample demo data"]
+      }[state.view];
+      document.getElementById("pageTitle").textContent = meta[0];
+      document.getElementById("pageSubtitle").textContent = meta[1];
+    }
+
+    function renderDashboard() {
+      const mMeta = MONTH_META[state.month];
+      const data = computeConsolidated(state.month);
+      const isAll = state.branchId === "ALL";
+      const activeBranchName = isAll
+        ? `All Branches (${state.branches.length})`
+        : state.branches.find((b) => b.id === state.branchId).name;
+
+      const inflowRows = Object.entries(data.inflows).sort((a, b) => b[1] - a[1]);
+      const outflowRows = Object.entries(data.outflows).sort((a, b) => b[1] - a[1]);
+      const maxIn = Math.max(1, ...inflowRows.map((r) => r[1]));
+      const maxOut = Math.max(1, ...outflowRows.map((r) => r[1]));
+
+      const monthKeys = Object.keys(MONTH_META).sort();
+      const chartData = monthKeys.map((k) => {
+        const s = computeConsolidated(k);
+        return { key: k, label: MONTH_META[k].short, receipt: s.totalReceipt, payment: s.totalPayment };
+      });
+      const chartMax = Math.max(1, ...chartData.flatMap((d) => [d.receipt, d.payment]));
+
+      const suppliers = getSuppliersWithLiveBalances(state.branchId);
+      const negSuppliers = suppliers.filter((s) => s.closing < 0);
+
+      let html = "";
+
+      if (state.showGuide) {
+        html += `
+          <div class="guide-card">
+            <div class="guide-top">
+              <h2 class="guide-title">Quick Guide — Try these 3 things</h2>
+              <button class="btn btn-ghost btn-sm" type="button" onclick="state.showGuide=false; render();">Dismiss ×</button>
+            </div>
+            <div class="guide-actions">
+              <button class="guide-step" type="button" onclick="guideAction('branches')">
+                <strong>1. Compare All Branches</strong>
+                <span>See combined owner totals across clinics</span>
+              </button>
+              <button class="guide-step" type="button" onclick="guideAction('entry')">
+                <strong>2. Try Adding an Entry</strong>
+                <span>Record a receipt or payment and watch totals update</span>
+              </button>
+              <button class="guide-step" type="button" onclick="guideAction('suppliers')">
+                <strong>3. Check Supplier Balances</strong>
+                <span>Review Lab &amp; Pharmacy bills and amounts due</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="banner banner-info">
+          <div>
+            <strong>${esc(activeBranchName)}</strong> — ${mMeta.name} ${mMeta.year}.
+            Everything updates automatically — no formulas to maintain. <em>NMC Chemmad</em> uses your Sep–Nov 2026 Excel figures; other branches show sample preview figures.
+          </div>
+          <span class="badge ${data.reconciled ? "badge-ok" : "badge-warn"}">
+            ${data.reconciled ? "✔ Balanced" : "Check Totals"}
+          </span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Opening Balance</div>
+            <div class="kpi-value num">${fmt(data.openTotal)}</div>
+            <div class="kpi-sub num">Cash ${fmt(data.openCash)} • Bank ${fmt(data.openBank)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Received <span class="badge badge-ok">In</span></div>
+            <div class="kpi-value num text-income">${fmt(data.totalReceipt)}</div>
+            <div class="kpi-sub num">Cash ${fmt(data.receiptCashNet)} • Bank ${fmt(data.receiptBank)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Paid <span class="badge badge-err">Out</span></div>
+            <div class="kpi-value num text-expense">${fmt(data.totalPayment)}</div>
+            <div class="kpi-sub num">Cash ${fmt(data.paymentCash)} • Bank ${fmt(data.paymentBank)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">${mMeta.short} Net Balance</div>
+            <div class="kpi-value num ${data.net >= 0 ? "text-income" : "text-expense"}">${fmt(data.net)}</div>
+            <div class="kpi-sub">Received minus Paid</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Closing Balance <span class="badge badge-bank">Live</span></div>
+            <div class="kpi-value num">${fmt(data.closeTotal)}</div>
+            <div class="kpi-sub num">Cash ${fmt(data.closeCash)} • Bank ${fmt(data.closeBank)}</div>
+          </div>
+        </div>
+      `;
+
+      if (isAll) {
+        html += `
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Branch Comparison — ${mMeta.name} ${mMeta.year}</h2>
+              <span class="badge badge-muted">Click a branch row to open it</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Branch</th>
+                    <th>Staff / Manager</th>
+                    <th class="text-right">Received</th>
+                    <th class="text-right">Paid</th>
+                    <th class="text-right">Net</th>
+                    <th class="text-right">Cash Closing</th>
+                    <th class="text-right">Bank Closing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${data.rows.map(({ branch, stats }) => `
+                    <tr style="cursor:pointer" onclick="state.branchId='${branch.id}'; render();">
+                      <td class="font-semibold">${esc(branch.name)} ${branch.isSample ? `<span class="badge badge-muted">Sample</span>` : ""}</td>
+                      <td class="text-muted">${esc(branch.entryStaff)} / ${esc(branch.monitorStaff)}</td>
+                      <td class="text-right num text-income font-semibold">${fmt(stats.totalReceipt)}</td>
+                      <td class="text-right num text-expense">${fmt(stats.totalPayment)}</td>
+                      <td class="text-right num font-semibold">${fmt(stats.net)}</td>
+                      <td class="text-right num">${fmt(stats.closeCash)}</td>
+                      <td class="text-right num text-bank">${fmt(stats.closeBank)}</td>
+                    </tr>
+                  `).join("")}
+                  <tr class="total-row">
+                    <td colspan="2">Total (${data.rows.length} Branches)</td>
+                    <td class="text-right num text-income">${fmt(data.totalReceipt)}</td>
+                    <td class="text-right num text-expense">${fmt(data.totalPayment)}</td>
+                    <td class="text-right num">${fmt(data.net)}</td>
+                    <td class="text-right num">${fmt(data.closeCash)}</td>
+                    <td class="text-right num text-bank">${fmt(data.closeBank)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Where Money Came From</h2>
+              <span class="num font-bold text-income">${fmt(data.totalReceipt)}</span>
+            </div>
+            <div class="card-body">
+              ${inflowRows.map(([k, v]) => `
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span class="font-semibold">${esc(k)}</span>
+                    <span class="num">${fmt(v)} <span class="text-muted">(${data.totalReceipt ? ((v / data.totalReceipt) * 100).toFixed(1) : 0}%)</span></span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${(v / maxIn) * 100}%; background:#059669"></div></div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Where Money Went</h2>
+              <span class="num font-bold text-expense">${fmt(data.totalPayment)}</span>
+            </div>
+            <div class="card-body">
+              ${outflowRows.map(([k, v]) => `
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span class="font-semibold">${esc(k)}</span>
+                    <span class="num">${fmt(v)} <span class="text-muted">(${data.totalPayment ? ((Math.max(0, v) / data.totalPayment) * 100).toFixed(1) : 0}%)</span></span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, (v / maxOut) * 100)}%; background:#dc2626"></div></div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Sep – Nov 2026 Comparison</h2>
+              <div class="chart-legend">
+                <span><i class="legend-dot" style="background:#059669"></i>Received</span>
+                <span><i class="legend-dot" style="background:#dc2626"></i>Paid</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-grid">
+                ${chartData.map((d) => `
+                  <div class="chart-col">
+                    <div class="chart-bars">
+                      <div class="chart-bar" style="height:${Math.max(6, (d.receipt / chartMax) * 100)}%; background:${d.key === state.month ? "#059669" : "#6ee7b7"}" title="Received: ${fmt(d.receipt)}"></div>
+                      <div class="chart-bar" style="height:${Math.max(6, (d.payment / chartMax) * 100)}%; background:${d.key === state.month ? "#dc2626" : "#fca5a5"}" title="Paid: ${fmt(d.payment)}"></div>
+                    </div>
+                    <div class="chart-label">${d.label} ${d.key === state.month ? "●" : ""}</div>
+                    <div class="num text-muted" style="font-size:12px">${fmt(d.receipt)} / ${fmt(d.payment)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Department &amp; Expense Breakdown</h2>
+              <span class="badge badge-muted">Click to expand</span>
+            </div>
+            <div class="card-body">
+              ${data.subDetails ? Object.entries(data.subDetails).map(([cat, items]) => `
+                <details>
+                  <summary>
+                    <span>${esc(cat)}</span>
+                    <span class="num text-muted">${fmt(items.reduce((s, i) => s + i.amount, 0))}</span>
+                  </summary>
+                  <div class="table-wrap">
+                    <table>
+                      <tbody>
+                        ${items.map((i) => `
+                          <tr>
+                            <td>${esc(i.name)}</td>
+                            <td class="text-muted" style="font-size:12px">${esc(i.group)}</td>
+                            <td class="text-right num font-semibold">${fmt(i.amount)}</td>
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              `).join("") : `
+                <p class="text-muted" style="margin:0">
+                  Select <strong>NMC CHEMMAD</strong> and <strong>September 2026</strong> to expand itemized Doctor Salary, Staff Salary, and General Expense breakdowns. Categories with no spend stay cleanly hidden.
+                </p>
+              `}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Supplier Balances ${isAll ? "(NMC Chemmad preview)" : ""}</h2>
+            ${negSuppliers.length ? `<span class="badge badge-warn">Review ${negSuppliers.length} overpaid</span>` : `<span class="badge badge-ok">All up to date</span>`}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Department</th>
+                  <th class="text-right">Opening Due</th>
+                  <th class="text-right">Bills</th>
+                  <th class="text-right">Paid</th>
+                  <th class="text-right">Balance Due</th>
+                  <th class="text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${suppliers.slice(0, 8).map((s) => `
+                  <tr>
+                    <td class="font-semibold">${esc(s.name)}</td>
+                    <td><span class="badge ${s.dept === "LAB" ? "badge-bank" : "badge-muted"}">${esc(s.dept)}</span></td>
+                    <td class="text-right num">${fmtDec(s.ob)}</td>
+                    <td class="text-right num">${fmtDec(s.bills)}</td>
+                    <td class="text-right num">${fmtDec(s.paid)}</td>
+                    <td class="text-right num font-bold ${s.closing < 0 ? "text-warn" : ""}">${fmtDec(s.closing)}</td>
+                    <td class="text-center">${s.closing < 0 ? `<span class="badge badge-warn">Review</span>` : `<span class="badge badge-ok">OK</span>`}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      return html;
+    }
+
+    function renderEntry() {
+      const targetBranchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+      const targetBranch = state.branches.find((b) => b.id === targetBranchId);
+      const editable = canEdit();
+
+      const dayTx = state.transactions.filter((t) => t.branchId === targetBranchId && t.date === state.entryDate);
+      const dayReceiptGross = dayTx.filter((t) => t.type === "RECEIPT" && t.mode !== "BANK").reduce((s, t) => s + t.amount, 0);
+      const dayBankSettle = dayTx.filter((t) => t.type === "RECEIPT" && t.mode === "BANK").reduce((s, t) => s + t.amount, 0);
+      const dayPayment = dayTx.filter((t) => t.type === "PAYMENT").reduce((s, t) => s + (t.cash || 0) + (t.bank || 0), 0);
+      const dayNet = dayReceiptGross - dayPayment;
+      const mStats = computeBranchMonthStats(targetBranch, state.month);
+
+      const receiptLedgers = state.ledgers.filter((l) => l.category === "RECEIPT" && l.particular !== "UPI / BANK RECEIVED");
+      const paymentLedgers = state.ledgers.filter((l) => l.category === "PAYMENT");
+
+      return `
+        ${!editable ? `<div class="banner banner-warn"><div><strong>View Only (Manager):</strong> Switch "View as" to <strong>Owner / HQ</strong> or <strong>Branch Staff</strong> to add sample entries.</div></div>` : ""}
+        ${state.branchId === "ALL" ? `<div class="banner banner-info"><div>Showing daily entries for <strong>${esc(targetBranch.name)}</strong>. Every entry is saved under a single branch.</div></div>` : ""}
+
+        <div class="day-summary">
+          <div class="day-stat">
+            <div class="day-stat-lbl">Day Received</div>
+            <div class="day-stat-val num text-income">${fmt(dayReceiptGross)}</div>
+            <div class="text-muted num" style="font-size:12px">UPI / Bank Received: ${fmt(dayBankSettle)}</div>
+          </div>
+          <div class="day-stat">
+            <div class="day-stat-lbl">Day Paid</div>
+            <div class="day-stat-val num text-expense">${fmt(dayPayment)}</div>
+            <div class="text-muted" style="font-size:12px">${dayTx.filter((t) => t.type === "PAYMENT").length} payments recorded</div>
+          </div>
+          <div class="day-stat">
+            <div class="day-stat-lbl">Day Balance</div>
+            <div class="day-stat-val num ${dayNet >= 0 ? "text-income" : "text-expense"}">${fmt(dayNet)}</div>
+            <div class="text-muted" style="font-size:12px">${esc(state.entryDate)}</div>
+          </div>
+          <div class="day-stat">
+            <div class="day-stat-lbl">Branch Closing</div>
+            <div class="day-stat-val num">${fmt(mStats.closeTotal)}</div>
+            <div class="text-muted num" style="font-size:12px">Cash ${fmt(mStats.closeCash)} • Bank ${fmt(mStats.closeBank)}</div>
+          </div>
+        </div>
+
+        <div class="grid-entry">
+          <div class="card">
+            <div class="card-header">
+              <div class="tabs">
+                <button class="tab-btn ${state.entryTab === "RECEIPT" ? "active" : ""}" onclick="state.entryTab='RECEIPT'; render();">+ Money In</button>
+                <button class="tab-btn ${state.entryTab === "PAYMENT" ? "active" : ""}" onclick="state.entryTab='PAYMENT'; render();">- Money Out</button>
+                <button class="tab-btn ${state.entryTab === "BANK" ? "active" : ""}" onclick="state.entryTab='BANK'; render();">UPI / Bank Received</button>
+              </div>
+              <input type="date" value="${state.entryDate}" onchange="state.entryDate=this.value; state.month=this.value.slice(0,7); render();" />
+            </div>
+            <div class="card-body">
+              ${state.entryTab === "RECEIPT" ? `
+                <form id="receiptForm" class="form-grid">
+                  <div class="form-field full">
+                    <label>Received From</label>
+                    <select name="particular" required ${!editable ? "disabled" : ""}>
+                      ${receiptLedgers.map((l) => `<option value="${esc(l.particular)}">${esc(l.particular)} — ${esc(l.ledger)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label>Amount (₹)</label>
+                    <input type="number" name="amount" min="1" step="1" placeholder="e.g. 5000" required ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field">
+                    <label>Note (Optional)</label>
+                    <input type="text" name="remark" placeholder="Optional note" ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field full">
+                    <button type="submit" class="btn btn-primary" ${!editable ? "disabled" : ""}>Save Receipt</button>
+                  </div>
+                </form>
+              ` : state.entryTab === "PAYMENT" ? `
+                <form id="paymentForm" class="form-grid">
+                  <div class="form-field full">
+                    <label>Paid To</label>
+                    <select name="particular" required ${!editable ? "disabled" : ""}>
+                      ${paymentLedgers.map((l) => `<option value="${esc(l.particular)}">${esc(l.particular)} — ${esc(l.group)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label>Cash Paid (₹)</label>
+                    <input type="number" name="cash" min="0" step="1" value="0" ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field">
+                    <label>Bank / UPI Paid (₹)</label>
+                    <input type="number" name="bank" min="0" step="1" value="0" ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field full">
+                    <label>Note (Optional)</label>
+                    <input type="text" name="remark" placeholder="Bill number or note" ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field full">
+                    <button type="submit" class="btn btn-danger" ${!editable ? "disabled" : ""}>Save Payment</button>
+                  </div>
+                </form>
+              ` : `
+                <form id="bankSettleForm" class="form-grid">
+                  <div class="form-field full">
+                    <div class="banner banner-info" style="margin-bottom:0">
+                      <div>Enter the total received by <strong>UPI / GPay / Bank</strong> for the day. This shifts that amount from Cash to Bank automatically so income is never counted twice.</div>
+                    </div>
+                  </div>
+                  <div class="form-field">
+                    <label>UPI / Bank Amount (₹)</label>
+                    <input type="number" name="amount" min="1" step="1" placeholder="e.g. 6500" required ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field">
+                    <label>Note</label>
+                    <input type="text" name="remark" value="End-of-day UPI total" ${!editable ? "disabled" : ""} />
+                  </div>
+                  <div class="form-field full">
+                    <button type="submit" class="btn btn-bank" ${!editable ? "disabled" : ""}>Save UPI / Bank Total</button>
+                  </div>
+                </form>
+              `}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Entries on ${esc(state.entryDate)} (${dayTx.length})</h2>
+              <button class="btn btn-sm" type="button" onclick="state.entryDate='2026-09-02'; state.month='2026-09'; render();">Jump to Sep 2</button>
+            </div>
+            <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th class="text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${dayTx.length ? dayTx.slice().reverse().map((tx) => {
+                    const info = getLedgerInfo(tx.particular);
+                    const amt = tx.type === "RECEIPT" ? tx.amount : (tx.cash || 0) + (tx.bank || 0);
+                    return `
+                      <tr>
+                        <td>
+                          ${tx.type === "RECEIPT" && tx.mode === "BANK"
+                            ? `<span class="badge badge-bank">UPI</span>`
+                            : tx.type === "RECEIPT"
+                              ? `<span class="badge badge-ok">In</span>`
+                              : `<span class="badge badge-err">Out</span>`}
+                        </td>
+                        <td class="font-semibold">${esc(tx.particular)} ${tx.isAdded ? `<span class="badge badge-ok">Added</span>` : ""}</td>
+                        <td class="text-muted" style="font-size:12px">${esc(tx.type === "RECEIPT" ? info.ledger : info.group)}</td>
+                        <td class="text-right num font-semibold">${fmt(amt)}</td>
+                      </tr>
+                    `;
+                  }).join("") : `<tr><td colspan="4" class="text-center text-muted" style="padding:28px">No entries for ${esc(state.entryDate)}. Add one using the form or jump to Sep 2.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPurchase() {
+      const targetBranchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+      const suppliers = getSuppliersWithLiveBalances(targetBranchId);
+      const editable = canEdit();
+      const bills = state.purchaseBills.filter((b) => b.branchId === targetBranchId);
+
+      return `
+        <div class="banner banner-info">
+          <div>Invoices are checked automatically for valid dates, supplier names, and department tags before saving — and supplier balances update right away.</div>
+        </div>
+
+        <div class="grid-entry">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Add Supplier Bill</h2>
+              <span class="badge badge-muted">Lab &amp; Pharmacy</span>
+            </div>
+            <div class="card-body">
+              <form id="purchaseForm" class="form-grid">
+                <div class="form-field">
+                  <label>Bill Date</label>
+                  <input type="date" name="date" value="${state.entryDate}" required ${!editable ? "disabled" : ""} />
+                </div>
+                <div class="form-field">
+                  <label>Invoice No</label>
+                  <input type="text" name="invoiceNo" placeholder="e.g. INV-4410" required ${!editable ? "disabled" : ""} />
+                </div>
+                <div class="form-field full">
+                  <label>Supplier</label>
+                  <select name="supplier" required ${!editable ? "disabled" : ""}>
+                    ${suppliers.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.dept)})</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>Amount (₹)</label>
+                  <input type="number" name="amount" min="1" step="0.01" placeholder="e.g. 4500" required ${!editable ? "disabled" : ""} />
+                </div>
+                <div class="form-field">
+                  <label>Note (Optional)</label>
+                  <input type="text" name="remark" placeholder="Optional note" ${!editable ? "disabled" : ""} />
+                </div>
+                <div class="form-field full">
+                  <button type="submit" class="btn btn-primary" ${!editable ? "disabled" : ""}>Save Purchase Bill</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Recent Bills (${bills.length})</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Invoice</th>
+                    <th>Supplier</th>
+                    <th>Dept</th>
+                    <th class="text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bills.slice().reverse().map((b) => `
+                    <tr>
+                      <td class="num">${esc(b.date)}</td>
+                      <td class="text-muted">${esc(b.invoiceNo)}</td>
+                      <td class="font-semibold">${esc(b.supplier)} ${b.isAdded ? `<span class="badge badge-ok">Added</span>` : ""}</td>
+                      <td><span class="badge ${b.dept === "LAB" ? "badge-bank" : "badge-muted"}">${esc(b.dept)}</span></td>
+                      <td class="text-right num font-semibold">${fmtDec(b.amount)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="supplierBalancesCard" style="margin-top:16px">
+          <div class="card-header">
+            <h2 class="card-title">Supplier Balances (Opening Due + Bills − Paid = Balance Due)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Department</th>
+                  <th class="text-right">Opening Due</th>
+                  <th class="text-right">Total Bills</th>
+                  <th class="text-right">Total Paid</th>
+                  <th class="text-right">Balance Due</th>
+                  <th class="text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${suppliers.map((s) => `
+                  <tr>
+                    <td class="font-semibold">${esc(s.name)}</td>
+                    <td><span class="badge ${s.dept === "LAB" ? "badge-bank" : "badge-muted"}">${esc(s.dept)}</span></td>
+                    <td class="text-right num">${fmtDec(s.ob)}</td>
+                    <td class="text-right num">${fmtDec(s.bills)}</td>
+                    <td class="text-right num">${fmtDec(s.paid)}</td>
+                    <td class="text-right num font-bold ${s.closing < 0 ? "text-warn" : ""}">${fmtDec(s.closing)}</td>
+                    <td class="text-center">${s.closing < 0 ? `<span class="badge badge-warn">Overpaid</span>` : `<span class="badge badge-ok">OK</span>`}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDaywise() {
+      const targetBranchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+      const branch = state.branches.find((b) => b.id === targetBranchId);
+      const baseDays = (state.dailyBaseline[targetBranchId] && state.dailyBaseline[targetBranchId][state.month]) || [];
+      const dayMap = new Map();
+      for (const d of baseDays) dayMap.set(d.date, { ...d });
+
+      for (const tx of state.transactions) {
+        if (!tx.isAdded || tx.branchId !== targetBranchId || !tx.date.startsWith(state.month)) continue;
+        if (!dayMap.has(tx.date)) dayMap.set(tx.date, { date: tx.date, grossCash: 0, bankIn: 0, payCash: 0, payBank: 0 });
+        const row = dayMap.get(tx.date);
+        if (tx.type === "RECEIPT") {
+          if (tx.mode === "BANK") row.bankIn += tx.amount;
+          else row.grossCash += tx.amount;
+        } else {
+          row.payCash += tx.cash || 0;
+          row.payBank += tx.bank || 0;
+        }
+      }
+
+      const days = Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+      let runCash = branch.openingCash;
+      let runBank = branch.openingBank;
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">${esc(branch.name)} — ${MONTH_META[state.month].name} ${MONTH_META[state.month].year}</h2>
+            <span class="badge badge-muted">First 10 days + any entries you add</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="text-right">Cash In (Net)</th>
+                  <th class="text-right">UPI / Bank In</th>
+                  <th class="text-right">Total In</th>
+                  <th class="text-right">Cash Out</th>
+                  <th class="text-right">Bank Out</th>
+                  <th class="text-right">Total Out</th>
+                  <th class="text-right">Day Balance</th>
+                  <th class="text-right">Closing Cash</th>
+                  <th class="text-right">Closing Bank</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${days.length ? days.map((d) => {
+                  const cashNet = d.grossCash - d.bankIn;
+                  const totIn = d.grossCash;
+                  const totOut = d.payCash + d.payBank;
+                  const net = totIn - totOut;
+                  runCash += cashNet - d.payCash;
+                  runBank += d.bankIn - d.payBank;
+                  return `
+                    <tr>
+                      <td class="num font-semibold">${esc(d.date)}</td>
+                      <td class="text-right num">${fmt(cashNet)}</td>
+                      <td class="text-right num text-bank">${fmt(d.bankIn)}</td>
+                      <td class="text-right num text-income font-semibold">${fmt(totIn)}</td>
+                      <td class="text-right num">${fmt(d.payCash)}</td>
+                      <td class="text-right num">${fmt(d.payBank)}</td>
+                      <td class="text-right num text-expense">${fmt(totOut)}</td>
+                      <td class="text-right num font-semibold ${net >= 0 ? "text-income" : "text-expense"}">${fmt(net)}</td>
+                      <td class="text-right num">${fmt(runCash)}</td>
+                      <td class="text-right num text-bank font-semibold">${fmt(runBank)}</td>
+                    </tr>
+                  `;
+                }).join("") : `<tr><td colspan="10" class="text-center text-muted" style="padding:28px">No daily rows recorded for this branch and month yet. Select NMC Chemmad — September 2026 or add a sample entry.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSearch() {
+      const targetIds = getSelectedBranches().map((b) => b.id);
+      let results = state.transactions.filter((t) => targetIds.includes(t.branchId));
+      if (state.searchMode === "DATE") {
+        results = results.filter((t) => t.date === state.searchDate);
+      } else {
+        results = results.filter((t) => {
+          const info = getLedgerInfo(t.particular);
+          return t.particular === state.searchLedger || info.ledger === state.searchLedger || info.group === state.searchLedger;
+        });
+      }
+
+      const uniqueNames = [...new Set([
+        ...state.ledgers.map((l) => l.particular),
+        ...state.ledgers.map((l) => l.ledger),
+        ...state.ledgers.map((l) => l.group)
+      ])].sort();
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div class="tabs">
+              <button class="tab-btn ${state.searchMode === "DATE" ? "active" : ""}" onclick="state.searchMode='DATE'; render();">Search by Date</button>
+              <button class="tab-btn ${state.searchMode === "LEDGER" ? "active" : ""}" onclick="state.searchMode='LEDGER'; render();">Search by Category</button>
+            </div>
+            <div>
+              ${state.searchMode === "DATE"
+                ? `<input type="date" value="${state.searchDate}" onchange="state.searchDate=this.value; render();" />`
+                : `<select onchange="state.searchLedger=this.value; render();">
+                    ${uniqueNames.map((n) => `<option value="${esc(n)}" ${n === state.searchLedger ? "selected" : ""}>${esc(n)}</option>`).join("")}
+                   </select>`}
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Branch</th>
+                  <th>Type</th>
+                  <th>Item</th>
+                  <th>Category</th>
+                  <th>Note</th>
+                  <th class="text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${results.length ? results.map((tx) => {
+                  const info = getLedgerInfo(tx.particular);
+                  const br = state.branches.find((b) => b.id === tx.branchId);
+                  const amt = tx.type === "RECEIPT" ? tx.amount : (tx.cash || 0) + (tx.bank || 0);
+                  return `
+                    <tr>
+                      <td class="num">${esc(tx.date)}</td>
+                      <td>${esc(br ? br.name : tx.branchId)}</td>
+                      <td><span class="badge ${tx.type === "RECEIPT" ? (tx.mode === "BANK" ? "badge-bank" : "badge-ok") : "badge-err"}">${tx.type === "RECEIPT" && tx.mode === "BANK" ? "UPI" : (tx.type === "RECEIPT" ? "In" : "Out")}</span></td>
+                      <td class="font-semibold">${esc(tx.particular)}</td>
+                      <td class="text-muted">${esc(info.ledger)}</td>
+                      <td class="text-muted">${esc(tx.remark || "—")}</td>
+                      <td class="text-right num font-semibold">${fmt(amt)}</td>
+                    </tr>
+                  `;
+                }).join("") : `<tr><td colspan="7" class="text-center text-muted" style="padding:28px">No matching transactions found.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      const isAdmin = state.role === "ADMIN";
+      const filtered = state.ledgers.filter((l) => {
+        const q = state.masterFilter.trim().toLowerCase();
+        if (!q) return true;
+        return l.particular.toLowerCase().includes(q) || l.ledger.toLowerCase().includes(q) || l.group.toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="grid-entry">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Add Account or Category</h2>
+              ${!isAdmin ? `<span class="badge badge-warn">Owner Only</span>` : `<span class="badge badge-ok">Editable</span>`}
+            </div>
+            <div class="card-body">
+              <form id="masterForm" class="form-grid">
+                <div class="form-field full">
+                  <label>Account Name (Doctor, Staff, Expense, or Supplier)</label>
+                  <input type="text" name="particular" placeholder="e.g. DR NEW DOCTOR" required ${!isAdmin ? "disabled" : ""} />
+                </div>
+                <div class="form-field">
+                  <label>Category</label>
+                  <input type="text" name="ledger" placeholder="e.g. CURRENT EXPENSE" required ${!isAdmin ? "disabled" : ""} />
+                </div>
+                <div class="form-field">
+                  <label>Group</label>
+                  <input type="text" name="group" placeholder="e.g. GENERAL EXPENSE" required ${!isAdmin ? "disabled" : ""} />
+                </div>
+                <div class="form-field full">
+                  <label>Direction</label>
+                  <select name="category" ${!isAdmin ? "disabled" : ""}>
+                    <option value="PAYMENT">Money Out (Payment)</option>
+                    <option value="RECEIPT">Money In (Receipt)</option>
+                  </select>
+                </div>
+                <div class="form-field full">
+                  <button type="submit" class="btn btn-primary" ${!isAdmin ? "disabled" : ""}>Add Account</button>
+                </div>
+              </form>
+              <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div class="text-muted" style="font-size:13px;">Clear any test entries you added and restore the original figures.</div>
+                <button class="btn btn-sm" type="button" onclick="resetDemo()">Reset Demo Data</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Accounts &amp; Categories (${filtered.length})</h2>
+              <input type="text" placeholder="Filter list..." value="${esc(state.masterFilter)}" oninput="state.masterFilter=this.value; render();" style="width:170px" />
+            </div>
+            <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Category</th>
+                    <th>Group</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered.map((l) => `
+                    <tr>
+                      <td class="font-semibold">${esc(l.particular)}</td>
+                      <td>${esc(l.ledger)}</td>
+                      <td class="text-muted">${esc(l.group)}</td>
+                      <td><span class="badge ${l.category === "RECEIPT" ? "badge-ok" : "badge-err"}">${l.category === "RECEIPT" ? "In" : "Out"}</span></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindForms() {
+      const rf = document.getElementById("receiptForm");
+      if (rf) {
+        rf.onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(rf);
+          const branchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+          const amount = Number(fd.get("amount"));
+          state.transactions.push({
+            id: state.nextId++, branchId, date: state.entryDate, type: "RECEIPT",
+            particular: fd.get("particular"), amount, mode: "CASH",
+            remark: fd.get("remark") || "", isAdded: true
+          });
+          showToast(`Saved: ${fd.get("particular")} (${fmt(amount)})`);
+          render();
+        };
+      }
+
+      const pf = document.getElementById("paymentForm");
+      if (pf) {
+        pf.onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(pf);
+          const cash = Number(fd.get("cash") || 0);
+          const bank = Number(fd.get("bank") || 0);
+          if (cash + bank <= 0) { showToast("Please enter a Cash or Bank amount above 0."); return; }
+          const branchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+          state.transactions.push({
+            id: state.nextId++, branchId, date: state.entryDate, type: "PAYMENT",
+            particular: fd.get("particular"), cash, bank,
+            remark: fd.get("remark") || "", isAdded: true
+          });
+          showToast(`Saved: ${fd.get("particular")} (${fmt(cash + bank)})`);
+          render();
+        };
+      }
+
+      const bf = document.getElementById("bankSettleForm");
+      if (bf) {
+        bf.onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(bf);
+          const amount = Number(fd.get("amount"));
+          const branchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+          state.transactions.push({
+            id: state.nextId++, branchId, date: state.entryDate, type: "RECEIPT",
+            particular: "UPI / BANK RECEIVED", amount, mode: "BANK",
+            remark: fd.get("remark") || "", isAdded: true
+          });
+          showToast(`Saved UPI / Bank Received: ${fmt(amount)}`);
+          render();
+        };
+      }
+
+      const purf = document.getElementById("purchaseForm");
+      if (purf) {
+        purf.onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(purf);
+          const branchId = state.branchId === "ALL" ? "nmc-chemmad" : state.branchId;
+          const supplierName = fd.get("supplier");
+          const sup = state.suppliers.find((s) => s.branchId === branchId && s.name === supplierName);
+          const amount = Number(fd.get("amount"));
+          state.purchaseBills.push({
+            id: state.nextId++, branchId, date: fd.get("date"),
+            invoiceNo: fd.get("invoiceNo"), supplier: supplierName,
+            dept: sup ? sup.dept : "PHARMACY", amount,
+            remark: fd.get("remark") || "", isAdded: true
+          });
+          showToast(`Saved bill for ${supplierName} (${fmtDec(amount)})`);
+          render();
+        };
+      }
+
+      const mf = document.getElementById("masterForm");
+      if (mf) {
+        mf.onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(mf);
+          const particular = String(fd.get("particular")).trim().toUpperCase();
+          if (state.ledgers.some((l) => l.particular === particular)) {
+            showToast(`${particular} is already in the list.`);
+            return;
+          }
+          state.ledgers.unshift({
+            particular,
+            ledger: String(fd.get("ledger")).trim().toUpperCase(),
+            group: String(fd.get("group")).trim().toUpperCase(),
+            category: fd.get("category")
+          });
+          showToast(`Added ${particular}`);
+          render();
+        };
+      }
+    }
+
+    function render() {
+      renderChrome();
+      const root = document.getElementById("viewRoot");
+      if (state.view === "dashboard") root.innerHTML = renderDashboard();
+      else if (state.view === "entry") root.innerHTML = renderEntry();
+      else if (state.view === "purchase") root.innerHTML = renderPurchase();
+      else if (state.view === "daywise") root.innerHTML = renderDaywise();
+      else if (state.view === "search") root.innerHTML = renderSearch();
+      else if (state.view === "settings") root.innerHTML = renderSettings();
+      bindForms();
+    }
+
+    document.getElementById("branchSelect").addEventListener("change", (e) => {
+      state.branchId = e.target.value;
+      render();
+    });
+    document.getElementById("monthSelect").addEventListener("change", (e) => {
+      state.month = e.target.value;
+      state.entryDate = MONTH_META[state.month].defaultDate;
+      render();
+    });
+    document.getElementById("roleSelect").addEventListener("change", (e) => {
+      state.role = e.target.value;
+      if (state.role === "ENTRY") state.branchId = "nmc-chemmad";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
